@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>BikeStore Async — Monitor</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      color: #f97316;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h1 span.badge {
+      font-size: 0.75rem;
+      background: #1e293b;
+      color: #94a3b8;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 400;
+    }
+
+    .subtitle {
+      color: #64748b;
+      font-size: 0.85rem;
+      margin-bottom: 24px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 20px;
+    }
+
+    .panel {
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid #334155;
+    }
+
+    .panel h2 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      margin-bottom: 16px;
+    }
+
+    /* --- FORM --- */
+    .form-group { margin-bottom: 12px; }
+
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+
+    .form-group input {
+      width: 100%;
+      background: #0f1117;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: #e2e8f0;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-group input:focus { border-color: #f97316; }
+
+    .btn {
+      width: 100%;
+      background: #f97316;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 4px;
+    }
+
+    .btn:hover  { background: #ea6c0a; }
+    .btn:active { background: #c2580a; }
+    .btn:disabled { background: #64748b; cursor: not-allowed; }
+
+    #msg-result {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: #4ade80;
+      min-height: 18px;
+      text-align: center;
+    }
+
+    /* --- STAT CARDS --- */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: #0f1117;
+      border-radius: 8px;
+      padding: 12px 14px;
+      border: 1px solid #334155;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-card.full { grid-column: 1 / -1; }
+
+    .stat-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1;
+      transition: color 0.3s;
+    }
+
+    .stat-sub {
+      font-size: 0.72rem;
+      color: #475569;
+    }
+
+    .c-blue   { color: #60a5fa; }
+    .c-green  { color: #4ade80; }
+    .c-orange { color: #f97316; }
+    .c-purple { color: #a78bfa; }
+    .c-red    { color: #f87171; }
+    .l-blue   { color: #60a5fa; }
+    .l-green  { color: #4ade80; }
+    .l-orange { color: #f97316; }
+    .l-purple { color: #a78bfa; }
+    .l-red    { color: #f87171; }
+
+    /* --- FEED --- */
+    #feed {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 600px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    #feed::-webkit-scrollbar { width: 6px; }
+    #feed::-webkit-scrollbar-track { background: #0f1117; }
+    #feed::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+
+    .event-row {
+      display: grid;
+      grid-template-columns: 90px 130px 1fr;
+      gap: 10px;
+      align-items: center;
+      background: #0f1117;
+      border-radius: 8px;
+      padding: 10px 14px;
+      border-left: 3px solid;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; } }
+
+    .event-row.PRODUCER     { border-color: #60a5fa; }
+    .event-row.PAYMENT_OK   { border-color: #4ade80; }
+    .event-row.PAYMENT_FAIL { border-color: #f97316; }
+    .event-row.EMAIL        { border-color: #a78bfa; }
+    .event-row.DLQ          { border-color: #f87171; }
+
+    .ev-time {
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: #64748b;
+    }
+
+    .ev-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .badge-PRODUCER     { background: #1e3a5f; color: #60a5fa; }
+    .badge-PAYMENT_OK   { background: #14401f; color: #4ade80; }
+    .badge-PAYMENT_FAIL { background: #431407; color: #f97316; }
+    .badge-EMAIL        { background: #2e1065; color: #a78bfa; }
+    .badge-DLQ          { background: #450a0a; color: #f87171; }
+
+    .ev-msg { font-size: 0.82rem; color: #cbd5e1; }
+    .ev-id  { font-family: monospace; font-size: 0.78rem; color: #64748b; }
+
+    #feed-empty {
+      text-align: center;
+      color: #334155;
+      font-size: 0.85rem;
+      padding: 40px 0;
+    }
+
+    .feed-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .feed-header h2 { margin-bottom: 0; }
+
+    .btn-sm {
+      background: #334155;
+      color: #94a3b8;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 12px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .btn-sm:hover { background: #475569; color: #e2e8f0; }
+  </style>
+</head>
+<body>
+
+<h1>
+  BikeStore Async
+  <span class="badge">RabbitMQ · Spring Boot</span>
+</h1>
+<p class="subtitle">Monitoreo en tiempo real del flujo de pedidos asincronos</p>
+
+<div class="grid">
+
+  <!-- COLUMNA IZQUIERDA -->
+  <div style="display:flex; flex-direction:column; gap:20px;">
+
+    <!-- FORM PEDIDO -->
+    <div class="panel">
+      <h2>Nuevo Pedido</h2>
+      <div class="form-group">
+        <label>Producto</label>
+        <input id="producto" type="text" placeholder="Trek FX3 Disc" value="Trek FX3 Disc" />
+      </div>
+      <div class="form-group">
+        <label>Cantidad</label>
+        <input id="cantidad" type="number" min="1" value="1" />
+      </div>
+      <button class="btn" id="btn-order" onclick="crearPedido()">Ordenar</button>
+      <div id="msg-result"></div>
+    </div>
+
+    <!-- RESUMEN -->
+    <div class="panel">
+      <h2>Resumen de Pedidos</h2>
+      <div class="stat-grid">
+
+        <div class="stat-card full">
+          <span class="stat-label l-blue">Pedidos enviados</span>
+          <span class="stat-value c-blue" id="s-producer">0</span>
+          <span class="stat-sub">OrderProducer → orders.queue</span>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-label l-green">Pagos exitosos</span>
+          <span class="stat-value c-green" id="s-ok">0</span>
+          <span class="stat-sub">PaymentWorker OK</span>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-label l-orange">Fallos de pago</span>
+          <span class="stat-value c-orange" id="s-fail">0</span>
+          <span class="stat-sub">Reintentos (max 3)</span>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-label l-purple">Emails enviados</span>
+          <span class="stat-value c-purple" id="s-email">0</span>
+          <span class="stat-sub">EmailWorker</span>
+        </div>
+
+        <div class="stat-card">
+          <span class="stat-label l-red">En DLQ</span>
+          <span class="stat-value c-red" id="s-dlq">0</span>
+          <span class="stat-sub">Dead Letter Queue</span>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- COLUMNA DERECHA: FEED -->
+  <div class="panel">
+    <div class="feed-header">
+      <h2>
+        Feed de Eventos
+        <span style="font-size:0.7rem;color:#4ade80;font-weight:400;
+                     text-transform:none;letter-spacing:0;margin-left:6px;">EN VIVO</span>
+      </h2>
+      <button class="btn-sm" onclick="limpiarFeed()">Limpiar vista</button>
+    </div>
+    <div id="feed">
+      <div id="feed-empty">Esperando eventos... Envia un pedido para comenzar.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let renderedCount = 0;
+  let cleared = false;
+
+  const LABELS = {
+    PRODUCER:     'Producer',
+    PAYMENT_OK:   'Pago OK',
+    PAYMENT_FAIL: 'Pago Fallido',
+    EMAIL:        'Email',
+    DLQ:          'DLQ'
+  };
+
+  async function crearPedido() {
+    const producto = document.getElementById('producto').value.trim();
+    const cantidad = parseInt(document.getElementById('cantidad').value) || 1;
+    if (!producto) return;
+
+    const btn = document.getElementById('btn-order');
+    btn.disabled = true;
+    document.getElementById('msg-result').textContent = '';
+
+    try {
+      const r = await fetch('/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ producto, cantidad })
+      });
+      const txt = await r.text();
+      document.getElementById('msg-result').textContent = txt;
+      setTimeout(() => { document.getElementById('msg-result').textContent = ''; }, 4000);
+    } catch(e) {
+      document.getElementById('msg-result').style.color = '#f87171';
+      document.getElementById('msg-result').textContent = 'Error al conectar';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function limpiarFeed() {
+    renderedCount = 0;
+    cleared = true;
+    document.getElementById('feed').innerHTML =
+      '<div id="feed-empty">Esperando eventos... Envia un pedido para comenzar.</div>';
+  }
+
+  function renderFeed(events) {
+    const feed = document.getElementById('feed');
+
+    if (events.length === 0) {
+      feed.innerHTML = '<div id="feed-empty">Esperando eventos... Envia un pedido para comenzar.</div>';
+      renderedCount = 0;
+      return;
+    }
+
+    const emptyEl = document.getElementById('feed-empty');
+    if (emptyEl) emptyEl.remove();
+
+    const nuevos = events.slice(renderedCount);
+    nuevos.forEach(ev => {
+      const row = document.createElement('div');
+      row.className = `event-row ${ev.tipo}`;
+      row.innerHTML = `
+        <span class="ev-time">${ev.timestamp}</span>
+        <span class="ev-badge badge-${ev.tipo}">${LABELS[ev.tipo] || ev.tipo}</span>
+        <span class="ev-msg">
+          <span class="ev-id">[${ev.pedidoId}]</span>
+          &nbsp;${ev.mensaje}
+        </span>`;
+      feed.appendChild(row);
+    });
+
+    renderedCount = events.length;
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  function renderStats(stats) {
+    document.getElementById('s-producer').textContent = stats['PRODUCER']     ?? 0;
+    document.getElementById('s-ok').textContent       = stats['PAYMENT_OK']   ?? 0;
+    document.getElementById('s-fail').textContent     = stats['PAYMENT_FAIL'] ?? 0;
+    document.getElementById('s-email').textContent    = stats['EMAIL']        ?? 0;
+    document.getElementById('s-dlq').textContent      = stats['DLQ']          ?? 0;
+  }
+
+  async function pollEvents() {
+    try {
+      const r = await fetch('/api/events');
+      if (!r.ok) return;
+      const events = await r.json();
+      if (!cleared) renderFeed(events);
+      cleared = false;
+    } catch(e) {}
+  }
+
+  async function pollStats() {
+    try {
+      const r = await fetch('/api/stats');
+      if (!r.ok) return;
+      renderStats(await r.json());
+    } catch(e) {}
+  }
+
+  setInterval(pollEvents, 1500);
+  setInterval(pollStats,  1500);
+  pollEvents();
+  pollStats();
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') crearPedido();
+  });
+</script>
+</body>
+</html>
