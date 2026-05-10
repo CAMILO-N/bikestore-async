@@ -1,10 +1,9 @@
 # BikeStore Async
 
-Aplicación desarrollada como parte de la investigación de **Arquitectura Orientada a Servicios (SOA)** para la materia de Arquitectura y Diseño de Software — Ingeniería en Software, UIDE.
-
+Aplicación desarrollada como parte de la investigación de **Arquitectura Orientada a Servicios (SOA)** para la materia de Arquitectura y Diseño de Software
 ---
 
-## De que trata
+## Desarollo
 
 BikeStore es una tienda de bicicletas ficticia. Esta aplicación simula lo que ocurre **desde que un cliente confirma un pedido** hasta que recibe su correo de confirmación.
 
@@ -85,4 +84,4 @@ java -jar target/bikestore-async-1.0.0.jar
 
 ## Autor
 
-Camilo Nuñez — Ingenieria en Software, UIDE
+Camilo Nuñez — Ingenieria en Software, UDLA
